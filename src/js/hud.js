@@ -25,11 +25,73 @@ const HUD = {
   save() { STORE.set('ef5.set', SET); CAMR.k.shake = SET.shake; },
   panel(n) { if (!n && !this.pn) return; this.pn = n; document.body.dataset.pn = n || ''; const s = n ? $(n) : null; if (s) setTimeout(() => s.querySelector('button')?.focus({ preventScroll: true }), 30); else this.focus(); },
   focus() { const st = document.body.dataset.st, id = { title: 'title', pause: 'pause', result: 'result' }[st]; if (id && !IN.touch) setTimeout(() => $(id).querySelector('button')?.focus({ preventScroll: true }), 40); },
-  // ---- touch: drag anywhere on the left to steer, pedals on the right
-  touch() { const z = $('t-steer'), kn = $('t-knob'); let id = null, x0 = 0; const mv = x => { IN.tx = clamp((x - x0) / Math.min(innerWidth * .16, 90), -1, 1); kn.style.transform = `translate(${IN.tx * 46}px,0)`; }; z.addEventListener('pointerdown', e => { if (id !== null) return; id = e.pointerId; x0 = e.clientX; IN.tb.steer = 1; IN.auto = 1; try { z.setPointerCapture(id); } catch { } mv(x0); }); z.addEventListener('pointermove', e => { if (e.pointerId === id) mv(e.clientX); }); const up = e => { if (e.pointerId === id) { id = null; IN.tb.steer = 0; IN.tx = 0; kn.style.transform = ''; } }; z.addEventListener('pointerup', up); z.addEventListener('pointercancel', up);
-    for (const [i, k] of [['t-gas', 'gas'], ['t-brk', 'brk'], ['t-back', 'back']]) { const b = $(i); b.addEventListener('pointerdown', e => { IN.tb[k] = 1; IN.auto = 1; e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch { } }); for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, () => { IN.tb[k] = 0; }); } },
+  // A pointer stays with its control group, so either thumb can slide between its two buttons.
+  touch() {
+    const auto = $('t-auto'), fingers = new Map();
+    const keys = ['left', 'right', 'gas', 'brk', 'back'];
+    const buttons = Object.fromEntries(keys.map(k => [k, $('t-' + k)]));
+    const sync = () => {
+      const held = new Set([...fingers.values()].map(p => p.key));
+      for (const key of keys) {
+        IN.tb[key] = held.has(key);
+        buttons[key].classList.toggle('held', IN.tb[key]);
+      }
+    };
+    const setAuto = value => {
+      IN.auto = value;
+      auto.setAttribute('aria-pressed', String(value));
+      auto.firstElementChild.textContent = value ? 'ON' : 'OFF';
+    };
+    auto.addEventListener('click', () => setAuto(!IN.auto));
+    const clear = () => {
+      if (IN.tb.left || IN.tb.right) IN.st = 0;
+      fingers.clear();
+      sync();
+    };
+    this.releaseTouch = next => {
+      clear();
+      if (next !== 'pause' && next !== 'drive') setAuto(false);
+    };
+    const layout = () => {
+      if (!IN.touch) return;
+      clear();
+      IN.touchTop = (parseFloat(getComputedStyle($('title')).paddingTop) || 10) + 52;
+    };
+    addEventListener('resize', layout);
+    addEventListener('orientationchange', clear);
+    IN.bind('blur', clear);
+    IN.bind('touch', layout);
+    layout();
+    const move = e => {
+      const p = fingers.get(e.pointerId);
+      if (!p) return;
+      const { left, right, top, bottom } = p.box;
+      const dx = e.clientX - (left + right) / 2;
+      // A small margin absorbs thumb drift. Sliding outside the pair releases the pedal.
+      const outside = e.clientX < left - 18 || e.clientX > right + 18 || e.clientY < top - 28 || e.clientY > bottom + 28;
+      const key = outside ? null : p.keys.length === 1 ? p.keys[0] : Math.abs(dx) <= 4 ? null : p.keys[dx < 0 ? 0 : 1];
+      if (key !== p.key) { p.key = key; sync(); }
+    };
+    const release = e => { if (fingers.delete(e.pointerId)) sync(); };
+    for (const [id, pair] of [['t-steer', ['left','right']], ['t-pedals', ['brk','gas']], ['t-back', ['back']]]) {
+      const el = $(id);
+      el.addEventListener('pointerdown', e => {
+        if (e.button !== 0 || GAME.st !== 'drive') return;
+        e.preventDefault();
+        IN.last = 'touch';
+        fingers.set(e.pointerId, { box: el.getBoundingClientRect(), keys: pair });
+        try { el.setPointerCapture(e.pointerId); } catch {}
+        move(e);
+      });
+      el.addEventListener('lostpointercapture', release);
+    }
+    addEventListener('pointermove', move, { passive: true });
+    addEventListener('pointerup', release);
+    addEventListener('pointercancel', release);
+    $('tc').addEventListener('contextmenu', e => e.preventDefault());
+  },
   // ---- called by the game
-  state(st) { const m = { over: 'result', clear: 'result' }[st] || st; document.body.dataset.st = m; if (st === 'drive' && this.last !== 'pause') { this.q.length = 0; this.cur = null; this.sub(null); this.warn(null); this.hurtK = 0; this.fk = 1; $('door').hidden = true; } if (st === 'title') { this.q.length = 0; this.cur = null; this.sub(null); this.warn(null); this.fk = 1; const b = STORE.get('ef5.best') || {}; $('best').textContent = b.story ? (b.story.win ? `生還の記録あり　観測データ ${b.story.data.toFixed(0)} MB` : `最長 ${(b.story.dist / 1000).toFixed(1)} km　観測データ ${b.story.data.toFixed(0)} MB`) + (b.endless ? `　／　終わりのない道 ${(b.endless.dist / 1000).toFixed(1)} km` : '') : ''; } if (st === 'pause') $('b-pcp').textContent = GAME.mode === 'story' && GAME.cpNow > 0 ? 'チェックポイントからやり直す' : '最初からやり直す'; if (st === 'taken' || st === 'enter') { this.warn(null); this.q.length = 0; if (st === 'taken') { this.cur = null; this.sub(null); } $('door').hidden = true; } this.last = st; this.panel(null); this.focus(); },
+  state(st) { if (IN.touch) this.releaseTouch(st); const m = { over: 'result', clear: 'result' }[st] || st; document.body.dataset.st = m; if (st === 'drive' && this.last !== 'pause') { this.q.length = 0; this.cur = null; this.sub(null); this.warn(null); this.hurtK = 0; this.fk = 1; $('door').hidden = true; } if (st === 'title') { this.q.length = 0; this.cur = null; this.sub(null); this.warn(null); this.fk = 1; const b = STORE.get('ef5.best') || {}; $('best').textContent = b.story ? (b.story.win ? `生還の記録あり　観測データ ${b.story.data.toFixed(0)} MB` : `最長 ${(b.story.dist / 1000).toFixed(1)} km　観測データ ${b.story.data.toFixed(0)} MB`) + (b.endless ? `　／　終わりのない道 ${(b.endless.dist / 1000).toFixed(1)} km` : '') : ''; } if (st === 'pause') $('b-pcp').textContent = GAME.mode === 'story' && GAME.cpNow > 0 ? 'チェックポイントからやり直す' : '最初からやり直す'; if (st === 'taken' || st === 'enter') { this.warn(null); this.q.length = 0; if (st === 'taken') { this.cur = null; this.sub(null); } $('door').hidden = true; } this.last = st; this.panel(null); this.focus(); },
   say(w, t, d = 3.4) { if (this.q.length > 3) this.q.shift(); this.q.push([w, t, d]); },
   sub(c) { const e = $('sub'); if (!c) { e.className = ''; return; } const [n, k] = RADIO[c[0]]; e.firstElementChild.textContent = n; e.lastElementChild.textContent = c[1]; e.className = 'on ' + k; EV.emit('voice', { w: c[0], n: c[1].length, d: c[2] }); },
   warn(t, s, d = 4) { const e = $('warn'); if (!t) { e.className = ''; this.wt = 0; return; } e.children[0].textContent = t; e.children[1].textContent = s || ''; e.className = 'on'; this.wt = d; EV.emit('alert', {}); },
@@ -37,7 +99,7 @@ const HUD = {
   hurt(d) { this.hurtK = Math.min(1, this.hurtK + .25 + d * 3); }, fade(k) { this.fk = k; },
   door(s) { const e = $('door'); e.hidden = false; const t = Math.max(0, s); this.set('dsec', t.toFixed(1)); e.classList.toggle('hot', t < 12); },
   set(id, v) { if (this.c[id] !== v) { this.c[id] = v; $(id).textContent = v; } },
-  result(win) { const g = GAME, S = g.stat, st = g.mode === 'story'; document.body.dataset.st = 'result'; $('result').className = 'scr ' + (win ? 'win' : 'lose'); $('r-h').textContent = win && st ? '生還' : win ? '走り切った' : '呑まれた'; const left = (g.goal - g.far) / 1000; $('r-s').textContent = win && st ? '夜が明けて、扉が開いた。' : st ? `シェルターまで、あと ${left.toFixed(1)} km だった。` : `竜巻から ${(g.far / 1000).toFixed(1)} km 逃げ続けた。`; $('r-rank').textContent = win && st ? g.rank() : ''; $('r-rk').hidden = !(win && st);
+  result(win) { if (IN.touch) this.releaseTouch('result'); const g = GAME, S = g.stat, st = g.mode === 'story'; document.body.dataset.st = 'result'; $('result').className = 'scr ' + (win ? 'win' : 'lose'); $('r-h').textContent = win && st ? '生還' : win ? '走り切った' : '呑まれた'; const left = (g.goal - g.far) / 1000; $('r-s').textContent = win && st ? '夜が明けて、扉が開いた。' : st ? `シェルターまで、あと ${left.toFixed(1)} km だった。` : `竜巻から ${(g.far / 1000).toFixed(1)} km 逃げ続けた。`; $('r-rank').textContent = win && st ? g.rank() : ''; $('r-rk').hidden = !(win && st);
     const t = S.time, rows = [['観測データ', g.data.toFixed(1), 'MB'], ['走行距離', (g.far / 1000).toFixed(2), 'km'], ['竜巻に最も近づいた距離', S.near < 1e8 ? Math.max(0, S.near).toFixed(0) : '—', 'm'], ['受けた最大の風', S.wind.toFixed(0), 'm/s'], ['最高速度', (S.top * 3.6).toFixed(0), 'km/h'], ['時間', `${t / 60 | 0}分${(t % 60 | 0).toString().padStart(2, '0')}`, '秒']]; if (S.deaths) rows.push(['やり直し', S.deaths, '回']); $('r-t').innerHTML = rows.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}<small>${r[2]}</small></dd></div>`).join(''); $('r-new').hidden = !g.isBest; $('b-again').textContent = win ? 'もう一度走る' : st && (g.cpNow || 0) > 0 ? 'この地点からやり直す' : 'もう一度走る'; $('b-first').textContent = win ? '終わりのない道へ' : '最初から走る'; $('b-first').hidden = !win && !(st && (g.cpNow || 0) > 0); this.last = 'result'; this.focus(); },
   // ---- every frame
   update(dt) { const g = GAME, st = g.st; this.hurtK = Math.max(0, this.hurtK - dt * .9); if (this.wt > 0 && (this.wt -= dt) <= 0) this.warn(null); if (this.tt > 0 && (this.tt -= dt) <= 0) $('toast').className = '';
