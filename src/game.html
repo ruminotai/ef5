@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>EF5：竜巻から車で逃げる</title>
+<meta name="claude:search" content="竜巻から車で逃げる3Dドライブゲーム。追ってくる巨大竜巻を振り切り、12キロ先の公共シェルターを目指す。WebGL2の自作エンジンで、雲・雨・雷・破壊・音をすべてリアルタイム生成。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<style>
+:root{--ink:#f1ece2;--dim:rgba(241,236,226,.70);--line:rgba(241,236,226,.30);--amb:#ffb44c;--red:#ff5a3d;--u:clamp(12px,calc(.62vw + .62vh + 2px),24px);--pad:max(18px,calc(var(--u)*1.6));--f:Bahnschrift,"DIN Alternate","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic",Meiryo,system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#07080a;color:var(--ink);overflow:hidden;font:400 16px/1.6 var(--f);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+[hidden]{display:none!important}
+#c{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;display:block;touch-action:none}
+#ui{position:fixed;inset:0;font-size:var(--u);pointer-events:none}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;text-align:left;pointer-events:auto}
+b{font-weight:600;font-variant-numeric:tabular-nums}
+
+/* instruments */
+#hud{position:absolute;inset:0;opacity:0;transition:opacity .5s;text-shadow:0 0 .5em rgba(0,0,0,.65),0 1px 2px rgba(0,0,0,.55)}
+body[data-st=drive] #hud{opacity:1}
+#radar{position:absolute;left:var(--pad);bottom:var(--pad);display:flex;align-items:flex-end;gap:1em}
+#rd{width:9.6em;height:9.6em;display:block}
+#radar dl{line-height:1.15;padding-bottom:.35em}
+#radar dt{font-size:.78em;color:var(--dim)}
+#radar dd{font-size:1.1em;margin-bottom:.5em}
+#radar dd b{font-size:2.35em;line-height:1;font-stretch:80%;letter-spacing:-.01em}
+#radar dd+dt+dd b{font-size:1.5em}
+#radar.hot dd:first-of-type{color:var(--red)}
+#spd{position:absolute;right:var(--pad);bottom:var(--pad);text-align:right;line-height:1}
+#spd .n{display:flex;align-items:baseline;justify-content:flex-end;gap:.4em}
+#kmh{font-size:5em;font-stretch:76%;letter-spacing:-.02em;line-height:.8}
+#spd .n span{font-size:1em;color:var(--dim)}
+#spd .r{display:flex;justify-content:flex-end;gap:1.2em;margin-top:1em;font-size:.92em;color:var(--dim)}
+#spd .r b{color:var(--ink);font-weight:500}
+#spd .bar{height:3px;background:rgba(241,236,226,.24);margin-top:.75em;width:15em;margin-left:auto}
+#hp{height:100%;background:var(--ink);transform-origin:right;transition:transform .3s}
+#spd.bad #hp{background:var(--red)}#spd.bad #hpn{color:var(--red)}
+#track{position:absolute;right:calc(var(--pad) + .5em);top:calc(var(--pad) + 2.6em);height:min(17em,30vh);width:2px;background:rgba(241,236,226,.28)}
+#track>*{position:absolute;bottom:0}
+#k-fill{left:0;width:2px;height:100%;background:var(--ink);transform-origin:bottom;transform:scaleY(0)}
+#k-end{bottom:auto!important;top:-2.3em;right:-.5em;white-space:nowrap;text-align:right;font-size:.95em;color:var(--dim)}
+#k-end b{color:var(--ink);font-size:1.25em}
+.mk{left:-.35em;width:calc(.7em + 2px)}
+#k-me::before{content:"";position:absolute;left:0;bottom:-.35em;width:100%;aspect-ratio:1;background:var(--ink);border-radius:50%;box-shadow:0 0 0 2px rgba(7,8,10,.7)}
+#k-tor::before{content:"";position:absolute;left:-.15em;bottom:-.4em;border:.52em solid transparent;border-top:.86em solid var(--red);border-bottom:0;filter:drop-shadow(0 0 2px rgba(0,0,0,.8))}
+#run{position:absolute;right:var(--pad);top:var(--pad);font-size:.95em;color:var(--dim)}#run b{font-size:1.8em;color:var(--ink)}
+#warn,#door,#toast{position:absolute;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
+#warn{top:calc(var(--mir,0px) + 1.4em);opacity:0;transition:opacity .25s}
+#warn.on{opacity:1}
+#warn b{display:block;font-size:1.9em;line-height:1.3;color:var(--amb);letter-spacing:.03em}
+#warn span{font-size:1.06em}
+#door{top:calc(var(--mir,0px) + 6em);font-size:1.1em}#door b{font-size:1.9em;font-stretch:80%;margin:0 .15em}#door.hot b{color:var(--red)}
+#toast{top:calc(var(--mir,0px) + 1.5em);opacity:0;transition:opacity .4s;font-size:1.05em;color:var(--dim)}#toast.on{opacity:1}#warn.on~#toast{opacity:0}
+#b-reset{position:absolute;left:50%;top:62%;transform:translateX(-50%);padding:.55em 1.3em;font-size:1.15em;background:rgba(8,11,12,.62);border:1.5px solid var(--amb);border-radius:.5em;white-space:nowrap}#b-reset kbd{margin:0 0 0 .8em}body.touch #b-reset kbd{display:none}
+#sub{position:absolute;left:50%;bottom:calc(var(--pad) + .4em);transform:translateX(-50%);width:max-content;max-width:min(36em,46vw);text-align:center;font-size:1.22em;line-height:1.5;opacity:0;transition:opacity .16s;text-wrap:balance;text-shadow:0 0 .6em #000,0 1px 3px rgba(0,0,0,.9)}
+#sub.on{opacity:1}
+#sub i{font-style:normal;font-size:.74em;color:var(--dim);display:block;line-height:1.3}
+#sub.crew i{color:#9fd2e8}#sub.eas i{color:var(--red)}#sub.base i{color:var(--amb)}
+#marks i{position:absolute;left:0;top:0;display:none;font-style:normal;color:var(--amb);--g:linear-gradient(currentColor,currentColor);background:var(--g) 0 0/22% 2px,var(--g) 0 0/2px 22%,var(--g) 100% 0/22% 2px,var(--g) 100% 0/2px 22%,var(--g) 0 100%/22% 2px,var(--g) 0 100%/2px 22%,var(--g) 100% 100%/22% 2px,var(--g) 100% 100%/2px 22%;background-repeat:no-repeat}
+#marks i b{position:absolute;left:50%;top:100%;transform:translateX(-50%);font-size:.85em;font-weight:500}
+
+/* screens */
+.scr{position:absolute;inset:0;padding:calc(var(--pad)*1.6) calc(var(--pad)*2.2);display:none;flex-direction:column;justify-content:flex-end}
+body[data-st=load] #load,body[data-st=title] #title,body[data-st=pause] #pause,body[data-st=result] #result,body[data-st=fail] #fail,body[data-st=lost] #lost{display:flex}
+body:not([data-pn=""]):not([data-st=load]) #title,body:not([data-pn=""]):not([data-st=load]) #pause{visibility:hidden}
+body[data-pn=set] #set,body[data-pn=how] #how{display:flex}
+#title{background:linear-gradient(78deg,rgba(6,8,10,.62) 0,rgba(6,8,10,.34) 34%,transparent 58%)}
+#pause,#set,#how{background:rgba(7,9,11,.74)}
+#result{background:linear-gradient(90deg,rgba(6,8,10,.78) 0,rgba(6,8,10,.55) 45%,rgba(6,8,10,.12) 82%);justify-content:center;opacity:1}
+#result.win{background:linear-gradient(90deg,rgba(6,8,10,.72) 0,rgba(6,8,10,.50) 30%,rgba(6,8,10,.10) 60%,transparent 75%)}
+#result.lose{background:linear-gradient(90deg,rgba(6,8,10,.80) 0,rgba(6,8,10,.56) 32%,rgba(6,8,10,.12) 62%,transparent 78%)}
+body[data-st=pause] #hud,body[data-st=pause] #sub{opacity:0}
+.wm{width:min(23em,64vw)}
+.wm svg{display:block;width:100%;height:auto;overflow:visible;fill:var(--ink)}
+.lead{font-size:1.18em;line-height:1.75;margin:1.5em 0 1.7em;max-width:27em;text-wrap:pretty}
+.menu{display:flex;flex-direction:column;align-items:flex-start;gap:.1em}
+.menu button{padding:.38em 1.4em .38em 0;font-size:1.32em;line-height:1.5;color:var(--dim);position:relative;transition:color .15s,transform .15s}
+.menu button::before{content:"";position:absolute;left:-1.05em;top:50%;width:.6em;height:2px;background:var(--amb);transform:scaleX(0);transform-origin:left;transition:transform .15s}
+.menu button:hover,.menu button:focus-visible{color:var(--ink);outline:none}
+.menu button:hover::before,.menu button:focus-visible::before{transform:none}
+.menu .go{font-size:1.95em;font-weight:600;color:var(--ink)}
+.menu.row{flex-direction:row;flex-wrap:wrap;gap:0 1.4em}
+#best{color:var(--dim);font-size:.95em;margin-top:1.4em;min-height:1.6em}
+#load{background:#07080a}
+#ld-t{color:var(--dim);margin-top:1.6em;font-size:1.02em}
+.pl{height:2px;background:rgba(241,236,226,.18);margin-top:.8em;width:min(23em,64vw)}#ld-b{height:100%;background:var(--ink);transform:scaleX(0);transform-origin:left;transition:transform .25s}
+h1{font-size:3.4em;font-weight:600;line-height:1.15;letter-spacing:.02em}
+h2{font-size:1.9em;font-weight:600;line-height:1.3;margin-bottom:.9em}
+#result.lose h1{color:var(--red)}
+#r-s{font-size:1.18em;margin:.5em 0 1.6em;color:var(--dim)}
+#r-t{display:grid;grid-template-columns:repeat(3,auto);gap:1.1em 2.8em;width:max-content;max-width:100%;margin-bottom:2em}
+#r-t dt{font-size:.86em;color:var(--dim);line-height:1.4}#r-t dd{font-size:1.95em;font-weight:600;line-height:1.2;font-variant-numeric:tabular-nums;font-stretch:85%}#r-t small{font-size:.5em;font-weight:400;margin-left:.3em;color:var(--dim)}
+#r-rk{position:absolute;right:calc(var(--pad)*3);top:50%;transform:translateY(-50%);text-align:center;color:var(--ink);text-shadow:0 0 .7em rgba(6,8,10,.85),0 1px 3px rgba(6,8,10,.8)}#r-rank{display:block;font-size:11em;line-height:.95;color:var(--amb);font-stretch:80%}
+#r-new{color:var(--amb);margin-bottom:.4em}
+#set,#how{justify-content:center}
+.box{pointer-events:auto;width:min(38em,100%);max-height:100%;overflow:auto;scrollbar-width:thin}
+.rowf{display:grid;grid-template-columns:8.5em 1fr;align-items:center;gap:.3em 1.2em;padding:.62em 0;border-top:1px solid rgba(241,236,226,.16)}
+.rowf>span:first-child{color:var(--dim)}
+.seg{display:flex;flex-wrap:wrap;gap:.2em 1.5em}
+.seg button{padding:.35em 0;min-height:2.4em;color:var(--dim);border-bottom:2px solid transparent}
+.seg button[aria-pressed=true]{color:var(--ink);border-color:var(--amb)}
+.seg button:hover{color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--amb);outline-offset:4px}
+input[type=range]{width:100%;accent-color:var(--amb);height:2.4em;pointer-events:auto}
+kbd{font:inherit;font-size:.92em;border:1px solid var(--line);border-radius:4px;padding:.12em .55em;margin-right:.3em;white-space:nowrap}
+.back,.full{margin-top:1.4em;padding:.4em 0;font-size:1.15em;color:var(--ink);border-bottom:2px solid var(--amb)}
+.tip{color:var(--dim);line-height:1.8;margin:.2em 0 1.2em;max-width:34em}
+
+/* touch controls */
+#tc{position:absolute;inset:0;display:none}
+body.touch[data-st=drive] #tc{display:block}
+#t-steer{position:absolute;left:0;bottom:0;width:48%;height:58%;pointer-events:auto;touch-action:none}
+#t-steer::before{content:"";position:absolute;left:50%;bottom:4.2em;width:8.6em;height:2px;margin-left:-4.3em;background:var(--line)}
+#t-knob{position:absolute;left:50%;bottom:2.55em;width:3.4em;height:3.4em;margin-left:-1.7em;border-radius:50%;border:2px solid var(--ink);background:rgba(8,11,12,.35)}
+#tc button{position:absolute;text-align:center;touch-action:none;border:1.5px solid var(--line);background:rgba(8,11,12,.38);border-radius:.7em;min-width:4.6em;height:4em;padding:0 .8em}
+#t-gas{right:var(--pad);bottom:calc(var(--pad) + 9.6em)}#t-brk{right:calc(var(--pad) + 5.6em);bottom:calc(var(--pad) + 9.6em)}#t-back{right:var(--pad);bottom:calc(var(--pad) + 14.4em)}
+#tc #t-pause{left:var(--pad);top:var(--pad);height:3em;min-width:3em}#tc #t-cam{left:calc(var(--pad) + 5.4em);top:var(--pad);height:3em}
+body.touch #radar{bottom:auto;top:calc(var(--pad) + 4em)}
+body.touch #rd{width:7.4em;height:7.4em}
+body.touch #sub{max-width:80vw;bottom:calc(var(--pad) + 10em)}
+
+@media (max-width:760px),(max-aspect-ratio:1/1){
+ .scr{padding:calc(var(--pad)*1.4) calc(var(--pad)*1.5)}
+ #title{background:linear-gradient(0deg,rgba(6,8,10,.80) 0,rgba(6,8,10,.45) 52%,transparent 80%)}
+ #sub{max-width:88vw;bottom:calc(var(--pad) + 13.5em);font-size:1.12em}
+ #r-t{grid-template-columns:repeat(2,auto);gap:.9em 2em}
+ #r-rk{right:calc(var(--pad)*1.5);top:calc(var(--pad)*2);transform:none}#r-rank{font-size:6em}
+ #warn{white-space:normal;width:92vw}#warn b{font-size:1.5em}
+ #spd .bar{width:9.5em}#kmh{font-size:3.8em}
+ #rd{width:7.6em;height:7.6em}
+ .rowf{grid-template-columns:1fr}
+}
+@media (max-aspect-ratio:1/1){
+ #result.lose,#result.win{background:linear-gradient(0deg,rgba(6,8,10,.88) 0,rgba(6,8,10,.66) 48%,transparent 76%);justify-content:flex-end}
+ body.touch #radar{top:calc(var(--mb,54px) + .8em)}
+}
+@media (max-height:520px){.lead{margin:.7em 0;font-size:1em}.wm{width:12em}.menu button{padding:.1em 1.4em .1em 0}.menu .go{font-size:1.5em}.scr{padding-top:var(--pad);padding-bottom:var(--pad)}#track{height:26vh}#r-t{gap:.4em 2em;margin-bottom:.8em}h1{font-size:2.3em}#r-s{margin:.2em 0 .6em}.rowf{padding:.2em 0}}
+@media (prefers-reduced-motion:reduce){.menu button,.menu button::before,#hud,#warn,#sub,#toast{transition:none}}
+</style>
+</head>
+<body data-st="load" data-pn="">
+<canvas id="c"></canvas>
+<div id="ui">
+ <div id="hud">
+  <div id="marks" aria-hidden="true"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
+  <div id="warn" role="status"><b></b><span></span></div>
+  <div id="door" hidden>扉が閉まるまで<b id="dsec">0.0</b>秒</div>
+  <div id="toast"></div>
+  <button id="b-reset" type="button" hidden>道路に戻る<kbd>R</kbd></button>
+  <div id="track" aria-hidden="true"><div id="k-fill"></div><div id="k-tor" class="mk"></div><div id="k-me" class="mk"></div><div id="k-end">シェルターまで <b id="left">12.0</b> km</div></div>
+  <div id="run" hidden>走行 <b id="runk">0.0</b> km</div>
+  <div id="radar"><canvas id="rd" aria-hidden="true"></canvas><dl><dt>竜巻まで</dt><dd><b id="dist">—</b> <span id="distu">m</span></dd><dt>風速</dt><dd><b id="wind">0</b> m/s</dd></dl></div>
+  <div id="spd"><div class="n"><b id="kmh">0</b><span>km/h</span></div><div class="r"><span id="gear">D1</span><span>観測データ <b id="data">0.0</b> MB</span><span>車体 <b id="hpn">100</b>%</span></div><div class="bar"><div id="hp"></div></div></div>
+  <div id="tc"><div id="t-steer"><div id="t-knob"></div></div><button id="t-gas" type="button">加速</button><button id="t-brk" type="button">ブレーキ</button><button id="t-back" type="button">後ろ</button><button id="t-pause" type="button" aria-label="一時停止">Ⅱ</button><button id="t-cam" type="button">視点</button></div>
+ </div>
+ <div id="sub" aria-live="polite"><i></i><p></p></div>
+
+ <section class="scr" id="load"><div class="wm"></div><p id="ld-t">読み込んでいます</p><div class="pl"><div id="ld-b"></div></div></section>
+ <section class="scr" id="title">
+  <div class="wm"></div>
+  <p class="lead">観測史上最大の竜巻が、こちらへ向きを変えた。<br>12キロ先のシェルターまで、追いつかれずに走り切れ。</p>
+  <div class="menu"><button class="go" id="b-go" type="button">走り出す</button><button id="b-end" type="button">終わりのない道</button><button id="b-how" type="button">操作方法</button><button id="b-set" type="button">設定</button></div>
+  <p id="best"></p>
+ </section>
+ <section class="scr" id="pause"><h2>一時停止</h2><div class="menu"><button class="go" id="b-res" type="button">再開する</button><button id="b-pcp" type="button">チェックポイントからやり直す</button><button id="b-pset" type="button">設定</button><button id="b-ptt" type="button">タイトルへ戻る</button></div></section>
+ <section class="scr" id="result">
+  <p id="r-new" hidden>自己ベスト</p><h1 id="r-h"></h1><p id="r-s"></p><dl id="r-t"></dl>
+  <div class="menu"><button class="go" id="b-again" type="button"></button><button id="b-first" type="button"></button><button id="b-tt" type="button">タイトルへ戻る</button></div>
+  <p id="r-rk" hidden><b id="r-rank"></b>総合評価</p>
+ </section>
+ <section class="scr" id="set"><div class="box"><h2>設定</h2>
+  <div class="rowf"><span>難易度</span><div class="seg" id="s-df"></div></div>
+  <div class="rowf"><span>画質</span><div class="seg" id="s-q"></div></div>
+  <div class="rowf"><span>ルームミラー</span><div class="seg" id="s-mir"></div></div>
+  <div class="rowf"><span>カメラの揺れ</span><div class="seg" id="s-sh"></div></div>
+  <div class="rowf"><label for="s-vol">全体の音量</label><input id="s-vol" type="range" min="0" max="100"></div>
+  <div class="rowf"><label for="s-mus">音楽</label><input id="s-mus" type="range" min="0" max="100"></div>
+  <div class="menu row"><button class="back" type="button">閉じる</button><button class="full" type="button">全画面の切り替え</button></div></div></section>
+ <section class="scr" id="how"><div class="box"><h2>操作方法</h2>
+  <p class="tip">竜巻はミラーとレーダーで確認できます。近くを速く走るほど観測データが増えますが、近づきすぎると巻き上げられます。飛んでくる物は枠と着弾までの秒数で示します。</p>
+  <div class="rowf"><span>走る</span><div><kbd>W</kbd><kbd>↑</kbd>アクセル　<kbd>S</kbd><kbd>↓</kbd>ブレーキ・後退</div></div>
+  <div class="rowf"><span>ハンドル</span><div><kbd>A</kbd><kbd>D</kbd>または<kbd style="margin-left:.4em">←</kbd><kbd>→</kbd></div></div>
+  <div class="rowf"><span>サイドブレーキ</span><div><kbd>Space</kbd></div></div>
+  <div class="rowf"><span>後ろを見る</span><div><kbd>Q</kbd><kbd>Shift</kbd></div></div>
+  <div class="rowf"><span>動けなくなったら</span><div><kbd>R</kbd>道路に戻る</div></div>
+  <div class="rowf"><span>視点・ライト</span><div><kbd>C</kbd>視点　<kbd>L</kbd>ライト　<kbd>V</kbd>ミラー　<kbd>H</kbd>クラクション</div></div>
+  <div class="rowf"><span>そのほか</span><div><kbd>Esc</kbd>一時停止　<kbd>M</kbd>消音　<kbd>F</kbd>全画面</div></div>
+  <div class="rowf"><span>コントローラー</span><div>RT アクセル、LT ブレーキ、B サイドブレーキ、LB 後ろ、Y 視点、X ライト</div></div>
+  <div class="rowf"><span>スマートフォン</span><div>左側をなぞってハンドル。アクセルは自動です。</div></div>
+  <div class="menu row"><button class="back" type="button">閉じる</button></div></div></section>
+ <section class="scr" id="fail"><h2>この環境では起動できませんでした</h2><p class="lead">WebGL 2 と浮動小数点バッファに対応したブラウザーが必要です。パソコン版の Chrome、Edge、Safari の最新版でお試しください。</p><p id="fail-t" style="color:var(--dim)"></p></section>
+ <section class="scr" id="lost"><h2>描画が中断されました</h2><p class="lead">グラフィックスの接続が切れました。ページを再読み込みすると、また遊べます。</p></section>
+</div>
+<!--scripts-->
+<script src="assets/bluenoise.js"></script><script src="assets/truck.js"></script><script src="assets/suv.js"></script><script src="assets/civ.js"></script>
+<script src="js/math.js"></script><script src="js/gl.js"></script><script src="js/glsl.js"></script><script src="js/noise.js"></script><script src="js/sky.js"></script><script src="js/post.js"></script><script src="js/render.js"></script>
+<script src="js/mats.js"></script><script src="js/road.js"></script><script src="js/terrain.js"></script><script src="js/grass.js"></script><script src="js/car.js"></script><script src="js/props.js"></script><script src="js/world.js"></script><script src="js/phys.js"></script><script src="js/fx.js"></script><script src="js/wreck.js"></script>
+<script src="js/storm.js"></script><script src="js/input.js"></script><script src="js/game.js"></script><script src="js/hud.js"></script><script src="js/audio.js"></script><script src="js/main.js"></script>
+<!--/scripts-->
+</body>
+</html>
