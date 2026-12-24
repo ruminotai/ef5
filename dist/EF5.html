@@ -108,19 +108,6 @@ kbd{font:inherit;font-size:.92em;border:1px solid var(--line);border-radius:4px;
 .back,.full{margin-top:1.4em;padding:.4em 0;font-size:1.15em;color:var(--ink);border-bottom:2px solid var(--amb)}
 .tip{color:var(--dim);line-height:1.8;margin:.2em 0 1.2em;max-width:34em}
 
-/* touch controls */
-#tc{position:absolute;inset:0;display:none}
-body.touch[data-st=drive] #tc{display:block}
-#t-steer{position:absolute;left:0;bottom:0;width:48%;height:58%;pointer-events:auto;touch-action:none}
-#t-steer::before{content:"";position:absolute;left:50%;bottom:4.2em;width:8.6em;height:2px;margin-left:-4.3em;background:var(--line)}
-#t-knob{position:absolute;left:50%;bottom:2.55em;width:3.4em;height:3.4em;margin-left:-1.7em;border-radius:50%;border:2px solid var(--ink);background:rgba(8,11,12,.35)}
-#tc button{position:absolute;text-align:center;touch-action:none;border:1.5px solid var(--line);background:rgba(8,11,12,.38);border-radius:.7em;min-width:4.6em;height:4em;padding:0 .8em}
-#t-gas{right:var(--pad);bottom:calc(var(--pad) + 9.6em)}#t-brk{right:calc(var(--pad) + 5.6em);bottom:calc(var(--pad) + 9.6em)}#t-back{right:var(--pad);bottom:calc(var(--pad) + 14.4em)}
-#tc #t-pause{left:var(--pad);top:var(--pad);height:3em;min-width:3em}#tc #t-cam{left:calc(var(--pad) + 5.4em);top:var(--pad);height:3em}
-body.touch #radar{bottom:auto;top:calc(var(--pad) + 4em)}
-body.touch #rd{width:7.4em;height:7.4em}
-body.touch #sub{max-width:80vw;bottom:calc(var(--pad) + 10em)}
-
 @media (max-width:760px),(max-aspect-ratio:1/1){
  .scr{padding:calc(var(--pad)*1.4) calc(var(--pad)*1.5)}
  #title{background:linear-gradient(0deg,rgba(6,8,10,.80) 0,rgba(6,8,10,.45) 52%,transparent 80%)}
@@ -134,10 +121,124 @@ body.touch #sub{max-width:80vw;bottom:calc(var(--pad) + 10em)}
 }
 @media (max-aspect-ratio:1/1){
  #result.lose,#result.win{background:linear-gradient(0deg,rgba(6,8,10,.88) 0,rgba(6,8,10,.66) 48%,transparent 76%);justify-content:flex-end}
- body.touch #radar{top:calc(var(--mb,54px) + .8em)}
+
 }
 @media (max-height:520px){.lead{margin:.7em 0;font-size:1em}.wm{width:12em}.menu button{padding:.1em 1.4em .1em 0}.menu .go{font-size:1.5em}.scr{padding-top:var(--pad);padding-bottom:var(--pad)}#track{height:26vh}#r-t{gap:.4em 2em;margin-bottom:.8em}h1{font-size:2.3em}#r-s{margin:.2em 0 .6em}.rowf{padding:.2em 0}}
 @media (prefers-reduced-motion:reduce){.menu button,.menu button::before,#hud,#warn,#sub,#toast{transition:none}}
+/* Touch driving controls */
+#tc{position:absolute;inset:0;display:none;touch-action:none;-webkit-touch-callout:none}
+body.touch {
+ --edge:clamp(12px,3.7vmin,24px);
+ --l:max(var(--edge),env(safe-area-inset-left,0px));
+ --r:max(var(--edge),env(safe-area-inset-right,0px));
+ --t:max(10px,env(safe-area-inset-top,0px));
+ --b:max(var(--edge),calc(env(safe-area-inset-bottom,0px) + 6px));
+ --pair:min(206px,calc((100vw - var(--l) - var(--r) - clamp(14px,5vw,38px)) / 2),46vmin);
+ --pedal:clamp(64px,19vmin,90px);
+ --instruments:calc(var(--t) + 54px);
+ --side:clamp(115px,28vmin,162px)
+}
+body.touch[data-st=drive] #tc{display:block}
+body.touch:not([data-st=drive]) #b-reset{display:none}
+body.touch #b-reset{z-index:2;min-height:46px}
+body.touch[data-st=drive]{touch-action:none}
+body.touch #title .menu button{color:var(--ink)}
+body.touch #title{text-shadow:0 1px 5px #000}
+body.touch #title button{text-shadow:inherit}
+body.touch #title .menu .go{color:var(--amb)}
+#tc button{display:flex;align-items:center;justify-content:center;gap:5px;min-width:44px;height:44px;padding:0 10px;
+ border:1px solid rgba(255,250,235,.44);border-radius:13px;background:rgba(10,15,18,.74);
+ color:var(--ink);font:600 13px/1.15 var(--f);white-space:nowrap;touch-action:none;-webkit-touch-callout:none;
+ box-shadow:inset 0 1px 0 #ffffff15,0 2px 7px #0003;text-shadow:0 1px 3px #0006}
+#tc svg{pointer-events:none;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;width:23px;height:23px}
+#tc .aux,#tc .pair{position:absolute;display:flex;gap:8px}
+#tc .aux{top:var(--t)}
+#tc .left{left:var(--l)}
+#tc .right{right:var(--r)}
+#tc .pair{bottom:var(--b);width:var(--pair);height:var(--pedal);pointer-events:auto;touch-action:none}
+#tc .pair button{flex:1;flex-direction:column;padding:0;min-width:0;height:100%;border-radius:18px;
+ background:linear-gradient(165deg,#1c252cbd,#090e12dc);border:1.5px solid #f9f4e6aa;
+ box-shadow:inset 0 -4px 0 #0004,inset 0 1px 0 #fff2,0 2px 9px #0004;
+ font-size:clamp(12px,3.35vmin,15px)}
+#t-steer svg{width:clamp(30px,9vmin,42px);height:auto;stroke-width:2.8}
+#tc #t-brk{color:#fff1ed;border-color:#ff9685;background:linear-gradient(#522b29c4,#211314dc)}
+#tc #t-brk svg{color:#ff9a86}
+#tc #t-gas{color:#ffdda5;border-color:var(--amb);background:linear-gradient(#543b1ac2,#21190edb)}
+#tc #t-gas svg{color:var(--amb)}
+#tc #t-auto{font-size:12px;gap:6px;padding:0 9px}
+#t-auto span{font-size:11px;letter-spacing:.03em;color:var(--dim)}
+#tc #t-auto[aria-pressed=true],#tc .aux button:active,#tc .aux button.held,
+#tc #t-steer button.held,#tc #t-gas.held{color:#211609;background:var(--amb);border-color:#ffdc9f;text-shadow:none}
+#tc #t-auto[aria-pressed=true] span,#tc .pair button.held svg{color:inherit}
+#tc #t-brk.held{background:#ec5239;border-color:#ffcabd;color:white}
+#tc .pair button.held{box-shadow:inset 0 3px 6px #0003,0 1px 6px #0002}
+body.touch #radar{bottom:auto;left:var(--l);top:var(--instruments);gap:7px;align-items:center}
+body.touch #rd{width:clamp(54px,16vmin,80px);height:clamp(54px,16vmin,80px)}
+body.touch #radar dl{padding:0}
+body.touch #radar dt{font-size:10px;color:var(--ink)}
+body.touch #radar dd{font-size:11px;margin:1px 0 3px}
+body.touch #radar dd b{font-size:20px}
+body.touch #radar dd+dt+dd b{font-size:15px}
+body.touch #track{top:calc(var(--instruments) + 25px);right:calc(var(--r) + 6px);height:63px}
+body.touch #k-end{top:-25px;font-size:11px;color:var(--ink)}
+body.touch #run{top:var(--instruments);right:var(--r)}
+body.touch #spd{right:calc(var(--r) + 20px);top:calc(var(--instruments) + 28px);bottom:auto}
+body.touch #kmh{font-size:34px}
+body.touch #spd .bar{width:94px;margin-top:6px}
+body.touch #spd .r{margin-top:7px;gap:9px;font-size:11px;color:var(--ink)}
+body.touch #spd .n span{font-size:11px}
+body.touch #spd .r span:nth-child(2){position:absolute;top:100%;right:0;padding-top:6px;white-space:nowrap}
+body.touch #sub{font-size:clamp(13px,3.5vmin,17px);bottom:var(--b);max-width:calc(100vw - 2 * (var(--pair) + max(var(--l),var(--r))) - 20px);line-height:1.4}
+body.touch #sub.on{border-radius:9px;background:rgba(6,10,12,.55);padding:5px 9px}
+body.touch #warn,body.touch #toast,body.touch #door{width:calc(100vw - 2 * (max(var(--l),var(--r)) + var(--side) + 8px));white-space:normal;top:calc(max(var(--mir,0px),var(--t) + 44px) + 6px);line-height:1.3}
+body.touch #warn b{font-size:clamp(15px,4.7vmin,22px)}
+body.touch #door{top:calc(max(var(--mir,0px),var(--t) + 44px) + 55px)}
+body.touch .scr{padding-left:calc(var(--l) + 12px);padding-right:calc(var(--r) + 12px);padding-top:var(--t);padding-bottom:var(--b)}
+body.touch .menu button,body.touch .back,body.touch .full,body.touch .seg button{min-height:44px;touch-action:manipulation}
+body.touch .seg{gap:3px 12px}
+body.touch .seg button{min-width:44px;text-align:center}
+body.touch #how .mobile-help{display:block;margin:0 0 1.25em;font-size:14px;line-height:1.7}
+.mobile-help{display:none}
+body.touch #how .rowf{display:none}
+body.touch .box>.menu.row{position:sticky;bottom:0;gap:18px;padding:0 8px;background:rgba(8,12,15,.94);border-radius:10px}
+body.touch .box .back,body.touch .box .full{margin:0;padding:6px 10px;min-width:66px;text-align:center}
+body.touch .box{scroll-padding-bottom:52px;overscroll-behavior:contain}
+body.touch .box h2{margin-bottom:.6em}
+body.touch #result{overflow-y:auto;pointer-events:auto;justify-content:safe center}
+body.touch #result .menu{flex-shrink:0}
+@media (max-aspect-ratio:1/1),(max-width:590px){
+ body.touch{--instruments:calc(max(var(--mb,0px),var(--t) + 48px) + 10px)}
+ body.touch #sub{bottom:calc(var(--b) + var(--pedal) + 12px);max-width:90vw}
+ body.touch #warn,body.touch #toast,body.touch #door{width:92vw;top:calc(var(--instruments) + 94px)}
+ body.touch #door{top:calc(var(--instruments) + 146px)}
+ body.touch #result{justify-content:safe flex-end}
+}
+@media (max-aspect-ratio:1/1){
+ body.touch{--pair:min(230px,calc((100vw - var(--l) - var(--r) - 5vw) / 2));--pedal:clamp(76px,22vw,105px)}
+ body.touch #radar{top:var(--instruments)}
+ body.touch .menu button{min-height:48px}
+}
+@media (max-height:440px) and (orientation:landscape){
+ body.touch .menu button{min-height:44px}
+ body.touch #title{background:linear-gradient(85deg,#05090ddd,rgba(5,9,13,.40) 47%,transparent 75%)}
+ body.touch #title .wm{width:clamp(84px,34vh,148px)}
+ body.touch #title .lead{margin:7px 0 9px;line-height:1.48;font-size:clamp(12px,3.5vh,15px)}
+ body.touch #best:empty{display:none}
+ body.touch #best{min-height:0;margin-top:2px}
+ body.touch #title,body.touch #pause{overflow-y:auto;pointer-events:auto;justify-content:safe flex-end}
+ body.touch #title>*,body.touch #pause>*{flex-shrink:0}
+ body.touch #r-t{grid-template-columns:repeat(3,auto);font-size:11px;margin-bottom:4px}
+ body.touch #result #r-rk{right:var(--r);top:var(--t);transform:none;font-size:10px}
+ body.touch #result #r-rank{font-size:5em}
+ body.touch #result .menu{flex-direction:row;flex-wrap:wrap;gap:4px 12px}
+ body.touch #result .menu button{font-size:14px;padding:5px 0}
+}
+@media (max-height:450px) and (max-width:680px) and (orientation:landscape){
+ body.touch{--instruments:calc(var(--t) + 50px);--pair:clamp(118px,25vw,162px)}
+ body.touch #sub{bottom:var(--b);max-width:calc(100vw - 2 * (var(--pair) + max(var(--l),var(--r))) - 10px);font-size:12px}
+ body.touch #warn,body.touch #toast,body.touch #door{width:44vw;top:calc(var(--t) + 90px)}
+ body.touch #door{top:calc(var(--t) + 140px)}
+}
 </style>
 </head>
 <body data-st="load" data-pn="">
@@ -153,7 +254,24 @@ body.touch #sub{max-width:80vw;bottom:calc(var(--pad) + 10em)}
   <div id="run" hidden>走行 <b id="runk">0.0</b> km</div>
   <div id="radar"><canvas id="rd" aria-hidden="true"></canvas><dl><dt>竜巻まで</dt><dd><b id="dist">—</b> <span id="distu">m</span></dd><dt>風速</dt><dd><b id="wind">0</b> m/s</dd></dl></div>
   <div id="spd"><div class="n"><b id="kmh">0</b><span>km/h</span></div><div class="r"><span id="gear">D1</span><span>観測データ <b id="data">0.0</b> MB</span><span>車体 <b id="hpn">100</b>%</span></div><div class="bar"><div id="hp"></div></div></div>
-  <div id="tc"><div id="t-steer"><div id="t-knob"></div></div><button id="t-gas" type="button">加速</button><button id="t-brk" type="button">ブレーキ</button><button id="t-back" type="button">後ろ</button><button id="t-pause" type="button" aria-label="一時停止">Ⅱ</button><button id="t-cam" type="button">視点</button></div>
+  <div id="tc">
+   <div class="aux left">
+    <button id="t-pause" type="button" aria-label="一時停止"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></button>
+    <button id="t-cam" type="button" aria-label="視点切り替え">視点</button>
+   </div>
+   <div class="aux right">
+    <button id="t-back" type="button" aria-label="押している間、後方を見る">後方</button>
+    <button id="t-auto" type="button" aria-pressed="false">自動加速<span>OFF</span></button>
+   </div>
+   <div id="t-steer" class="pair left">
+    <button id="t-left" type="button" aria-label="左へ曲がる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15.5 4-8 8 8 8"/></svg></button>
+    <button id="t-right" type="button" aria-label="右へ曲がる"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8.5 4 8 8-8 8"/></svg></button>
+   </div>
+   <div id="t-pedals" class="pair right">
+    <button id="t-brk" type="button" aria-label="ブレーキ・後退"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M7 10v4m5-4v4m5-4v4"/></svg>ブレーキ</button>
+    <button id="t-gas" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 7-7 7 7M5 20l7-7 7 7"/></svg>アクセル</button>
+   </div>
+  </div>
  </div>
  <div id="sub" aria-live="polite"><i></i><p></p></div>
 
@@ -179,6 +297,7 @@ body.touch #sub{max-width:80vw;bottom:calc(var(--pad) + 10em)}
   <div class="rowf"><label for="s-mus">音楽</label><input id="s-mus" type="range" min="0" max="100"></div>
   <div class="menu row"><button class="back" type="button">閉じる</button><button class="full" type="button">全画面の切り替え</button></div></div></section>
  <section class="scr" id="how"><div class="box"><h2>操作方法</h2>
+  <div class="mobile-help"><b>左の矢印でハンドル、右で加速とブレーキ。</b><br>指を押したまま隣のボタンに滑らせても切り替わります。ブレーキを押し続けると停止後に後退します。<br>「自動加速」をオンにすれば、アクセルから指を離しても走り続けます。ブレーキが優先です。「後方」は押している間だけ後ろを映します。</div>
   <p class="tip">竜巻はミラーとレーダーで確認できます。近くを速く走るほど観測データが増えますが、近づきすぎると巻き上げられます。飛んでくる物は枠と着弾までの秒数で示します。</p>
   <div class="rowf"><span>走る</span><div><kbd>W</kbd><kbd>↑</kbd>アクセル　<kbd>S</kbd><kbd>↓</kbd>ブレーキ・後退</div></div>
   <div class="rowf"><span>ハンドル</span><div><kbd>A</kbd><kbd>D</kbd>または<kbd style="margin-left:.4em">←</kbd><kbd>→</kbd></div></div>
@@ -188,7 +307,7 @@ body.touch #sub{max-width:80vw;bottom:calc(var(--pad) + 10em)}
   <div class="rowf"><span>視点・ライト</span><div><kbd>C</kbd>視点　<kbd>L</kbd>ライト　<kbd>V</kbd>ミラー　<kbd>H</kbd>クラクション</div></div>
   <div class="rowf"><span>そのほか</span><div><kbd>Esc</kbd>一時停止　<kbd>M</kbd>消音　<kbd>F</kbd>全画面</div></div>
   <div class="rowf"><span>コントローラー</span><div>RT アクセル、LT ブレーキ、B サイドブレーキ、LB 後ろ、Y 視点、X ライト</div></div>
-  <div class="rowf"><span>スマートフォン</span><div>左側をなぞってハンドル。アクセルは自動です。</div></div>
+  <div class="rowf"><span>スマートフォン</span><div>左の矢印でハンドル、右のペダルで加速・ブレーキ。自動加速も選べます。</div></div>
   <div class="menu row"><button class="back" type="button">閉じる</button></div></div></section>
  <section class="scr" id="fail"><h2>この環境では起動できませんでした</h2><p class="lead">WebGL 2 と浮動小数点バッファに対応したブラウザーが必要です。パソコン版の Chrome、Edge、Safari の最新版でお試しください。</p><p id="fail-t" style="color:var(--dim)"></p></section>
  <section class="scr" id="lost"><h2>描画が中断されました</h2><p class="lead">グラフィックスの接続が切れました。ページを再読み込みすると、また遊べます。</p></section>
@@ -2339,15 +2458,24 @@ const WX = { m: null, bt: 0,
 <script>/* input.js */
 'use strict';
 // ================================================================= keyboard, gamepad and touch merged into one control state
-const IN = { k: {}, steer: 0, thr: 0, brk: 0, hb: 0, back: 0, horn: 0, touch: false, tx: 0, tb: {}, pad: null, last: 'key', on: {}, st: 0,
+const IN = { k: {}, steer: 0, thr: 0, brk: 0, hb: 0, back: 0, horn: 0, touch: false, auto: false, tb: {}, pad: null, last: 'key', on: {}, st: 0,
   bind(n, f) { (this.on[n] || (this.on[n] = [])).push(f); }, fire(n) { for (const f of this.on[n] || []) f(); },
   init(el) { const M = { KeyC: 'cam', KeyL: 'lights', KeyM: 'mute', KeyP: 'pause', Escape: 'pause', KeyF: 'full', KeyR: 'reset', Enter: 'ok', KeyV: 'mirror' };
     addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey) return; const g = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code); if (g && GAME.st !== 'title' && !e.target.closest?.('button,input,select,[role=slider]')) e.preventDefault(); this.last = 'key'; if (!e.repeat) { this.k[e.code] = 1; if (M[e.code]) this.fire(M[e.code]); this.fire('any'); } });
-    addEventListener('keyup', e => { this.k[e.code] = 0; }); addEventListener('blur', () => { this.k = {}; this.tb = {}; this.fire('blur'); }); document.addEventListener('visibilitychange', () => { if (document.hidden) this.fire('blur'); });
-    addEventListener('gamepadconnected', () => { this.last = 'pad'; }); addEventListener('touchstart', () => { if (!this.touch) { this.touch = true; document.body.classList.add('touch'); } this.last = 'touch'; }, { passive: true }); },
+    addEventListener('keyup', e => { this.k[e.code] = 0; }); addEventListener('blur', () => { this.k = {}; this.fire('blur'); }); document.addEventListener('visibilitychange', () => { if (document.hidden) this.fire('blur'); });
+    addEventListener('gamepadconnected', () => { this.last = 'pad'; });
+    const enableTouch = () => { if (!this.touch) { this.touch = true; document.body.classList.add('touch'); this.fire('touch'); } this.last = 'touch'; };
+    if (navigator.maxTouchPoints && matchMedia('(pointer: coarse)').matches) enableTouch();
+    addEventListener('touchstart', enableTouch, { passive: true }); },
   poll(dt, v) { const k = this.k; let L = (k.ArrowLeft || k.KeyA ? 1 : 0) - (k.ArrowRight || k.KeyD ? 1 : 0), an = null, thr = k.ArrowUp || k.KeyW ? 1 : 0, brk = k.ArrowDown || k.KeyS ? 1 : 0, hb = k.Space ? 1 : 0, back = k.KeyQ || k.ShiftLeft || k.ShiftRight ? 1 : 0, horn = k.KeyH ? 1 : 0;
     const p = navigator.getGamepads ? [...navigator.getGamepads()].find(g => g && g.connected && g.mapping === 'standard') : null; if (p) { const x = p.axes[0] || 0, b = i => p.buttons[i] ? p.buttons[i].value : 0; if (Math.abs(x) > .09) { an = -Math.sign(x) * Math.pow((Math.abs(x) - .09) / .91, 1.5); this.last = 'pad'; } if (b(14) || b(15)) L = b(14) - b(15); thr = Math.max(thr, b(7), b(0) > .5 && GAME.st === 'drive' ? 1 : 0); brk = Math.max(brk, b(6)); hb = Math.max(hb, b(1) > .5 ? 1 : 0); back = Math.max(back, b(4) > .5 || b(11) > .5 ? 1 : 0); horn = Math.max(horn, b(10) > .5 ? 1 : 0); if (thr || brk) this.last = 'pad'; const e = this.pe || (this.pe = {}); for (const [i, n] of [[3, 'cam'], [9, 'pause'], [2, 'lights'], [0, 'ok']]) { const d = b(i) > .5; if (d && !e[i]) this.fire(n); e[i] = d; } }
-    if (this.touch) { if (this.tb.steer) { an = clamp(-this.tx, -1, 1); an = Math.sign(an) * Math.pow(Math.abs(an), 1.35); } if (this.tb.gas) thr = 1; if (this.tb.brk) { brk = 1; thr = 0; } else if (this.auto && GAME.st === 'drive') thr = 1; if (this.tb.back) back = 1; }
+    if (this.touch && GAME.st === 'drive') {
+      const t = this.tb;
+      if (t.left || t.right) { L = Number(t.left) - Number(t.right); an = null; }
+      if (t.brk) { brk = 1; thr = 0; }
+      else if (t.gas || (this.auto && this.last === 'touch' && !brk)) thr = 1;
+      if (t.back) back = 1;
+    }
     // digital steering eases in, returns quickly, and gets gentler with speed
     if (an !== null) this.st = damp(this.st, an, 16, dt); else { const tg = L, turning = tg && Math.sign(tg) !== Math.sign(this.st || tg), rate = tg ? (turning ? 7.5 : lerp(3.4, 2.1, sstep(12, 50, v))) : 5.2; this.st += clamp(tg - this.st, -rate * dt, rate * dt); }
     const s = this.st; this.steer = (an !== null ? s : s * (.38 + .62 * Math.abs(s))) * lerp(1, .74, sstep(18, 52, v)); this.thr = thr; this.brk = brk; this.hb = hb; this.back = back; this.horn = horn; },
@@ -2591,11 +2719,73 @@ const HUD = {
   save() { STORE.set('ef5.set', SET); CAMR.k.shake = SET.shake; },
   panel(n) { if (!n && !this.pn) return; this.pn = n; document.body.dataset.pn = n || ''; const s = n ? $(n) : null; if (s) setTimeout(() => s.querySelector('button')?.focus({ preventScroll: true }), 30); else this.focus(); },
   focus() { const st = document.body.dataset.st, id = { title: 'title', pause: 'pause', result: 'result' }[st]; if (id && !IN.touch) setTimeout(() => $(id).querySelector('button')?.focus({ preventScroll: true }), 40); },
-  // ---- touch: drag anywhere on the left to steer, pedals on the right
-  touch() { const z = $('t-steer'), kn = $('t-knob'); let id = null, x0 = 0; const mv = x => { IN.tx = clamp((x - x0) / Math.min(innerWidth * .16, 90), -1, 1); kn.style.transform = `translate(${IN.tx * 46}px,0)`; }; z.addEventListener('pointerdown', e => { if (id !== null) return; id = e.pointerId; x0 = e.clientX; IN.tb.steer = 1; IN.auto = 1; try { z.setPointerCapture(id); } catch { } mv(x0); }); z.addEventListener('pointermove', e => { if (e.pointerId === id) mv(e.clientX); }); const up = e => { if (e.pointerId === id) { id = null; IN.tb.steer = 0; IN.tx = 0; kn.style.transform = ''; } }; z.addEventListener('pointerup', up); z.addEventListener('pointercancel', up);
-    for (const [i, k] of [['t-gas', 'gas'], ['t-brk', 'brk'], ['t-back', 'back']]) { const b = $(i); b.addEventListener('pointerdown', e => { IN.tb[k] = 1; IN.auto = 1; e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch { } }); for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, () => { IN.tb[k] = 0; }); } },
+  // A pointer stays with its control group, so either thumb can slide between its two buttons.
+  touch() {
+    const auto = $('t-auto'), fingers = new Map();
+    const keys = ['left', 'right', 'gas', 'brk', 'back'];
+    const buttons = Object.fromEntries(keys.map(k => [k, $('t-' + k)]));
+    const sync = () => {
+      const held = new Set([...fingers.values()].map(p => p.key));
+      for (const key of keys) {
+        IN.tb[key] = held.has(key);
+        buttons[key].classList.toggle('held', IN.tb[key]);
+      }
+    };
+    const setAuto = value => {
+      IN.auto = value;
+      auto.setAttribute('aria-pressed', String(value));
+      auto.firstElementChild.textContent = value ? 'ON' : 'OFF';
+    };
+    auto.addEventListener('click', () => setAuto(!IN.auto));
+    const clear = () => {
+      if (IN.tb.left || IN.tb.right) IN.st = 0;
+      fingers.clear();
+      sync();
+    };
+    this.releaseTouch = next => {
+      clear();
+      if (next !== 'pause' && next !== 'drive') setAuto(false);
+    };
+    const layout = () => {
+      if (!IN.touch) return;
+      clear();
+      IN.touchTop = (parseFloat(getComputedStyle($('title')).paddingTop) || 10) + 52;
+    };
+    addEventListener('resize', layout);
+    addEventListener('orientationchange', clear);
+    IN.bind('blur', clear);
+    IN.bind('touch', layout);
+    layout();
+    const move = e => {
+      const p = fingers.get(e.pointerId);
+      if (!p) return;
+      const { left, right, top, bottom } = p.box;
+      const dx = e.clientX - (left + right) / 2;
+      // A small margin absorbs thumb drift. Sliding outside the pair releases the pedal.
+      const outside = e.clientX < left - 18 || e.clientX > right + 18 || e.clientY < top - 28 || e.clientY > bottom + 28;
+      const key = outside ? null : p.keys.length === 1 ? p.keys[0] : Math.abs(dx) <= 4 ? null : p.keys[dx < 0 ? 0 : 1];
+      if (key !== p.key) { p.key = key; sync(); }
+    };
+    const release = e => { if (fingers.delete(e.pointerId)) sync(); };
+    for (const [id, pair] of [['t-steer', ['left','right']], ['t-pedals', ['brk','gas']], ['t-back', ['back']]]) {
+      const el = $(id);
+      el.addEventListener('pointerdown', e => {
+        if (e.button !== 0 || GAME.st !== 'drive') return;
+        e.preventDefault();
+        IN.last = 'touch';
+        fingers.set(e.pointerId, { box: el.getBoundingClientRect(), keys: pair });
+        try { el.setPointerCapture(e.pointerId); } catch {}
+        move(e);
+      });
+      el.addEventListener('lostpointercapture', release);
+    }
+    addEventListener('pointermove', move, { passive: true });
+    addEventListener('pointerup', release);
+    addEventListener('pointercancel', release);
+    $('tc').addEventListener('contextmenu', e => e.preventDefault());
+  },
   // ---- called by the game
-  state(st) { const m = { over: 'result', clear: 'result' }[st] || st; document.body.dataset.st = m; if (st === 'drive' && this.last !== 'pause') { this.q.length = 0; this.cur = null; this.sub(null); this.warn(null); this.hurtK = 0; this.fk = 1; $('door').hidden = true; } if (st === 'title') { this.q.length = 0; this.cur = null; this.sub(null); this.warn(null); this.fk = 1; const b = STORE.get('ef5.best') || {}; $('best').textContent = b.story ? (b.story.win ? `生還の記録あり　観測データ ${b.story.data.toFixed(0)} MB` : `最長 ${(b.story.dist / 1000).toFixed(1)} km　観測データ ${b.story.data.toFixed(0)} MB`) + (b.endless ? `　／　終わりのない道 ${(b.endless.dist / 1000).toFixed(1)} km` : '') : ''; } if (st === 'pause') $('b-pcp').textContent = GAME.mode === 'story' && GAME.cpNow > 0 ? 'チェックポイントからやり直す' : '最初からやり直す'; if (st === 'taken' || st === 'enter') { this.warn(null); this.q.length = 0; if (st === 'taken') { this.cur = null; this.sub(null); } $('door').hidden = true; } this.last = st; this.panel(null); this.focus(); },
+  state(st) { if (IN.touch) this.releaseTouch(st); const m = { over: 'result', clear: 'result' }[st] || st; document.body.dataset.st = m; if (st === 'drive' && this.last !== 'pause') { this.q.length = 0; this.cur = null; this.sub(null); this.warn(null); this.hurtK = 0; this.fk = 1; $('door').hidden = true; } if (st === 'title') { this.q.length = 0; this.cur = null; this.sub(null); this.warn(null); this.fk = 1; const b = STORE.get('ef5.best') || {}; $('best').textContent = b.story ? (b.story.win ? `生還の記録あり　観測データ ${b.story.data.toFixed(0)} MB` : `最長 ${(b.story.dist / 1000).toFixed(1)} km　観測データ ${b.story.data.toFixed(0)} MB`) + (b.endless ? `　／　終わりのない道 ${(b.endless.dist / 1000).toFixed(1)} km` : '') : ''; } if (st === 'pause') $('b-pcp').textContent = GAME.mode === 'story' && GAME.cpNow > 0 ? 'チェックポイントからやり直す' : '最初からやり直す'; if (st === 'taken' || st === 'enter') { this.warn(null); this.q.length = 0; if (st === 'taken') { this.cur = null; this.sub(null); } $('door').hidden = true; } this.last = st; this.panel(null); this.focus(); },
   say(w, t, d = 3.4) { if (this.q.length > 3) this.q.shift(); this.q.push([w, t, d]); },
   sub(c) { const e = $('sub'); if (!c) { e.className = ''; return; } const [n, k] = RADIO[c[0]]; e.firstElementChild.textContent = n; e.lastElementChild.textContent = c[1]; e.className = 'on ' + k; EV.emit('voice', { w: c[0], n: c[1].length, d: c[2] }); },
   warn(t, s, d = 4) { const e = $('warn'); if (!t) { e.className = ''; this.wt = 0; return; } e.children[0].textContent = t; e.children[1].textContent = s || ''; e.className = 'on'; this.wt = d; EV.emit('alert', {}); },
@@ -2603,7 +2793,7 @@ const HUD = {
   hurt(d) { this.hurtK = Math.min(1, this.hurtK + .25 + d * 3); }, fade(k) { this.fk = k; },
   door(s) { const e = $('door'); e.hidden = false; const t = Math.max(0, s); this.set('dsec', t.toFixed(1)); e.classList.toggle('hot', t < 12); },
   set(id, v) { if (this.c[id] !== v) { this.c[id] = v; $(id).textContent = v; } },
-  result(win) { const g = GAME, S = g.stat, st = g.mode === 'story'; document.body.dataset.st = 'result'; $('result').className = 'scr ' + (win ? 'win' : 'lose'); $('r-h').textContent = win && st ? '生還' : win ? '走り切った' : '呑まれた'; const left = (g.goal - g.far) / 1000; $('r-s').textContent = win && st ? '夜が明けて、扉が開いた。' : st ? `シェルターまで、あと ${left.toFixed(1)} km だった。` : `竜巻から ${(g.far / 1000).toFixed(1)} km 逃げ続けた。`; $('r-rank').textContent = win && st ? g.rank() : ''; $('r-rk').hidden = !(win && st);
+  result(win) { if (IN.touch) this.releaseTouch('result'); const g = GAME, S = g.stat, st = g.mode === 'story'; document.body.dataset.st = 'result'; $('result').className = 'scr ' + (win ? 'win' : 'lose'); $('r-h').textContent = win && st ? '生還' : win ? '走り切った' : '呑まれた'; const left = (g.goal - g.far) / 1000; $('r-s').textContent = win && st ? '夜が明けて、扉が開いた。' : st ? `シェルターまで、あと ${left.toFixed(1)} km だった。` : `竜巻から ${(g.far / 1000).toFixed(1)} km 逃げ続けた。`; $('r-rank').textContent = win && st ? g.rank() : ''; $('r-rk').hidden = !(win && st);
     const t = S.time, rows = [['観測データ', g.data.toFixed(1), 'MB'], ['走行距離', (g.far / 1000).toFixed(2), 'km'], ['竜巻に最も近づいた距離', S.near < 1e8 ? Math.max(0, S.near).toFixed(0) : '—', 'm'], ['受けた最大の風', S.wind.toFixed(0), 'm/s'], ['最高速度', (S.top * 3.6).toFixed(0), 'km/h'], ['時間', `${t / 60 | 0}分${(t % 60 | 0).toString().padStart(2, '0')}`, '秒']]; if (S.deaths) rows.push(['やり直し', S.deaths, '回']); $('r-t').innerHTML = rows.map(r => `<div><dt>${r[0]}</dt><dd>${r[1]}<small>${r[2]}</small></dd></div>`).join(''); $('r-new').hidden = !g.isBest; $('b-again').textContent = win ? 'もう一度走る' : st && (g.cpNow || 0) > 0 ? 'この地点からやり直す' : 'もう一度走る'; $('b-first').textContent = win ? '終わりのない道へ' : '最初から走る'; $('b-first').hidden = !win && !(st && (g.cpNow || 0) > 0); this.last = 'result'; this.focus(); },
   // ---- every frame
   update(dt) { const g = GAME, st = g.st; this.hurtK = Math.max(0, this.hurtK - dt * .9); if (this.wt > 0 && (this.wt -= dt) <= 0) this.warn(null); if (this.tt > 0 && (this.tt -= dt) <= 0) $('toast').className = '';
@@ -2811,7 +3001,7 @@ const MAIN = {
     const v = this.view, m = this.mview, P = PRESET[this.lvl]; R.dt = Math.max(dt * GAME.ts, 1e-3); R.frame++; const [w, h] = this.internal(); v.resize(w, h, Math.max(R.volDiv, Math.min(w, h) / P.vh)); let q = null; if (GLX.tq && !GPUT.on && this.fq.length < 5) { q = gl.createQuery(); gl.beginQuery(GLX.tq.TIME_ELAPSED_EXT, q); }
     TER.update(cam); PROPS.frame(cam); R.pack(cam, v.w, v.h, [0, 0]); GPUT.begin('shadow'); R.shadows(cam, v.w / v.h); GPUT.end(); R.pack(cam, v.w, v.h, [0, 0]); GPUT.begin('probe'); R.probe(this.probeAll); GPUT.end(); this.probeAll = 0;
     // rear-view mirror: a second small view of the real scene
-    const st = GAME.st, on = (st === 'drive' || st === 'pause') && SET.mir && !CAMR.back && CAMR.intro <= 0; const cw = canvas.width, ch = canvas.height, nar = cw < ch, mw = Math.round(Math.min(cw * (nar ? .62 : .27), 620 * this.k)), mh = Math.round(mw / 3.7), top = nar && IN.touch ? 62 : nar && cw / this.k < 620 ? 52 : 16, rect = [Math.round((cw - mw) / 2), ch - mh - Math.round(top * this.k), mw, mh]; this.mirB = on ? mh / this.k + top : nar && IN.touch ? 54 : 0; if (this.mirB !== this.mb0) document.body.style.setProperty('--mb', (this.mb0 = this.mirB).toFixed(0) + 'px');
+    const st = GAME.st, on = (st === 'drive' || st === 'pause') && SET.mir && !CAMR.back && CAMR.intro <= 0; const cw = canvas.width, ch = canvas.height, nar = cw < ch, mw = Math.round(Math.min(cw * (nar ? .62 : .27), 620 * this.k)), mh = Math.round(mw / 3.7), top = IN.touch && (nar || innerWidth < 540) ? (IN.touchTop || 62) : nar && cw / this.k < 620 ? 52 : 16, rect = [Math.round((cw - mw) / 2), ch - mh - Math.round(top * this.k), mw, mh]; this.mirB = on ? mh / this.k + top : nar && IN.touch ? 54 : 0; if (this.mirB !== this.mb0) document.body.style.setProperty('--mb', (this.mb0 = this.mirB).toFixed(0) + 'px');
     if (on && (R.frame % P.mir === 0 || !this.mOn)) { const c = GAME.car, z = c.viz, f = c.fwd, up = c.up; mcam.pos = V.add(z.p, Q.rot(z.q, [0, 1.86, -1.35])); const b = V.norm([-f[0], -f[1] * .5 + .035, -f[2]]); mcam.fwd = b; mcam.up = V.norm(V.add([0, 1, 0], V.mul(up, .3))); mcam.fov = 23 * DEG; if (!this.mOn || cam.cut) mcam.cut = true; const s = Math.min(1, 520 / mw), W = Math.round(mw * s / 2) * 2, H = Math.round(mh * s / 2) * 2; m.resize(W, H, 2.6); GRASS.mirror = P.mg; GPUT.mir || GPUT.begin('mirror'); m.render(mcam, { exp: v.expTex }); GPUT.end(); GRASS.mirror = false; } this.mOn = on;
     if (cam.cut && CAMR.mode === 'enter') this.lens = 0; v.render(cam); this.lens = damp(this.lens, (st === 'title' || st === 'enter' || st === 'clear' ? 0 : ENV.rain * .75 + (GAME.st === 'taken' ? .3 : 0)) * (CAMR.back ? .5 : 1), .8, dt);
     v.present({ lens: this.lens, fade: this.wk * HUD.fk, dmg: HUD.hurtK, grain: .032 + .012 * ENV.night, heat: 0, sat: 1.04, mirror: on ? m : null, mirRect: rect }); if (q) { gl.endQuery(GLX.tq.TIME_ELAPSED_EXT); this.fq.push(q); } },
